@@ -35,9 +35,10 @@ class _LoginScreenState extends State<LoginScreen> {
           SnackBar(content: Text('Здравствуйте, ${data['full_name']}!')));
       Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const EquipmentScreen()));
-    } catch (_) {
+    } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ошибка авторизации')));
+          SnackBar(content: Text('Ошибка: $e')));
     }
   }
 

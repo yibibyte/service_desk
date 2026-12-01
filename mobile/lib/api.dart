@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class Api {
-  static const base = 'http://10.0.2.2:8000/api'; // эмулятор Android: 10.0.2.2 = хост
+  // static const base = 'http://10.0.2.2:8000/api'; // эмулятор Android: 10.0.2.2 = хост
+  static const base = 'http://127.0.0.1/';
+
   static String? token;
 
   static Map<String, String> get _headers => {

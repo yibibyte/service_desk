@@ -120,8 +120,10 @@ def maintenance_tab():
 
 def dashboard_tab():
     s = api('/reports/summary')
+    if isinstance(s, list):
+        s = s[0] if s else {}
     with ui.row():
-        ui.label(f"Оборудования всего: {s['total_equipment']}").classes('text-xl')
+        ui.label(f"Оборудования всего: {s.get('total_equipment', 0)}").classes('text-xl')
         ui.label(f"В ремонте: {s['equipment_in_repair']}").classes('text-xl')
         ui.label(f"Ожидают ТО: {s['pending_maintenance']}").classes('text-xl')
     ui.label('Заявки по статусам:').classes('text-h6')
