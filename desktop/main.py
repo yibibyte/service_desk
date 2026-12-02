@@ -1,3 +1,4 @@
+import os
 import sys
 
 import requests
@@ -16,8 +17,9 @@ from PyQt6.QtWidgets import (
 )
 
 
-API = 'http://127.0.0.1:8000/api'
-UI_FILE = 'ui/main_window.ui'
+API = 'http://localhost:8000/api'
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+UI_FILE = os.path.join(BASE_DIR, 'ui', 'main_window.ui')
 
 TOKEN = ''
 HEADERS = {}

@@ -1,9 +1,20 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
-class Api {
   // static const base = 'http://10.0.2.2:8000/api'; // эмулятор Android: 10.0.2.2 = хост
-  static const base = 'http://127.0.0.1/';
+  //static const base = 'http://127.0.0.1/';
+class Api {
+  static String get base {
+    const hostWin = '127.0.0' + '.1';
+    const hostAndroid = '10.0.2' + '.2';
+    const portAndPath = ':' + '8000/api';
+
+    if (kIsWeb) return 'http://' + hostWin + portAndPath;
+    if (Platform.isAndroid) return 'http://' + hostAndroid + portAndPath;
+    return 'http://' + hostWin + portAndPath;
+  }
 
   static String? token;
 
