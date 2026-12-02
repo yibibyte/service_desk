@@ -18,7 +18,6 @@ reports_router = APIRouter(prefix='/api/reports', tags=['reports'])
 ALL_ROUTERS = [auth_router, equipment_router, requests_router,
                materials_router, maintenance_router, users_router, reports_router]
 
-
 # --------------------------- Аутентификация ---------------------------
 
 @auth_router.post('/login', response_model=schemas.TokenOut)
@@ -32,7 +31,6 @@ def login(data: schemas.LoginIn, db: Session = Depends(get_db)):
         'full_name': user.full_name,
     }
 
-
 # ------------------------------ Оборудование ------------------------------
 
 @equipment_router.get('/', response_model=list[schemas.EquipmentOut])
@@ -45,7 +43,6 @@ def list_equipment(status: str | None = None, search: str | None = None,
     if search:
         q = q.filter(models.Equipment.name.ilike(f'%{search}%'))
     return q.order_by(models.Equipment.id).all()
-
 
 @equipment_router.post('/', response_model=schemas.EquipmentOut, status_code=201)
 def create_equipment(data: schemas.EquipmentIn, db: Session = Depends(get_db),
@@ -70,7 +67,6 @@ def update_equipment(item_id: int, data: schemas.EquipmentIn,
     db.refresh(item)
     return item
 
-
 @equipment_router.delete('/{item_id}', status_code=204)
 def delete_equipment(item_id: int, db: Session = Depends(get_db),
                      user: models.User = Depends(security.require_role('администратор'))):
@@ -85,14 +81,12 @@ def delete_equipment(item_id: int, db: Session = Depends(get_db),
         # СУБД блокирует удаление по RESTRICT, если есть связанные заявки/ТО
         raise HTTPException(409, 'Нельзя удалить: есть связанные заявки или график ТО')
 
-
 # -------------------------------- Заявки ---------------------------------
 
 def _next_request_number(db: Session) -> str:
     year = date.today().year
     count = db.query(func.count(models.ServiceRequest.id)).scalar() or 0
     return f'Z-{year}-{count + 1:04d}'
-
 
 @requests_router.get('/', response_model=list[schemas.RequestOut])
 def list_requests(status: str | None = None, priority: str | None = None,
@@ -234,13 +228,14 @@ def complete_maintenance(item_id: int, db: Session = Depends(get_db),
     item = db.get(models.Maintenance, item_id)
     if not item:
         raise HTTPException(404, 'Запись ТО не найдена')
+    if date.today() < item.planned_date:
+        raise HTTPException(422, f'Нельзя отметить ТО выполненным раньше плановой даты ({item.planned_date})')
     item.performed = True
     item.performed_date = date.today()
     item.performer_id = user.id
     db.commit()
     db.refresh(item)
     return item
-
 
 # -------------------------------- Пользователи --------------------------------
 
@@ -273,9 +268,9 @@ def summary(db: Session = Depends(get_db),
                      .group_by(models.ServiceRequest.status).all())
     total_equipment = db.query(func.count(models.Equipment.id)).scalar() or 0
     in_repair = db.query(func.count(models.Equipment.id)) \
-        .filter(models.Equipment.status == 'в ремонте').scalar() or 0
+                    .filter(models.Equipment.status == 'в ремонте').scalar() or 0
     pending_to = db.query(func.count(models.Maintenance.id)) \
-        .filter(models.Maintenance.performed.is_(False)).scalar() or 0
+                     .filter(models.Maintenance.performed.is_(False)).scalar() or 0
     consumption = db.query(models.Material.name,
                            func.sum(models.RequestMaterial.qty)) \
         .join(models.RequestMaterial,

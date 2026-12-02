@@ -39,6 +39,7 @@ def login_page():
         app.storage.user['name'] = data['full_name']
         app.storage.user['role'] = data['role']
         ui.navigate.to('/')
+
     with ui.card().classes('absolute-center'):
         ui.label('Система учёта оборудования').classes('text-h6')
         login_input = ui.input('Логин').props('outlined')
@@ -63,6 +64,7 @@ def equipment_tab():
     def refresh():
         table.rows = api('/equipment/', params={'status': status_filter.value} if status_filter.value else None)
         table.update()
+
     status_filter.on('update:modelValue', lambda: refresh())
     ui.button('Обновить', on_click=refresh).props('outline')
 
@@ -102,6 +104,7 @@ def requests_tab():
                 table.update()
             except Exception as e:
                 ui.notify(f'Ошибка: {e}', type='negative')
+
         ui.button('Создать', on_click=save)
     ui.button('Новая заявка', on_click=dialog.open).props('positive')
     ui.button('Обновить', on_click=lambda: (setattr(table, 'rows', api('/requests/')),
@@ -110,12 +113,38 @@ def requests_tab():
 
 def maintenance_tab():
     columns = [
+        {'name': 'id', 'label': 'ID', 'field': 'id', 'align': 'left'},
         {'name': 'eq', 'label': 'Оборудование', 'field': 'equipment_id', 'align': 'left'},
         {'name': 'pd', 'label': 'Плановая дата', 'field': 'planned_date', 'align': 'left'},
         {'name': 'desc', 'label': 'Описание', 'field': 'description', 'align': 'left'},
         {'name': 'done', 'label': 'Выполнено', 'field': 'performed', 'align': 'left'},
     ]
-    ui.table(columns=columns, rows=api('/maintenance/'), row_key='id').classes('w-full')
+    table = ui.table(columns=columns, rows=api('/maintenance/'),
+                     row_key='id', selection='single').classes('w-full')
+
+    def refresh():
+        table.rows = api('/maintenance/')
+        table.selected.clear()
+        table.update()
+
+    def complete_selected():
+        if not table.selected:
+            ui.notify('Выберите запись ТО в таблице', type='warning')
+            return
+        item = table.selected[0]
+        if item.get('performed'):
+            ui.notify('Это ТО уже отмечено выполненным', type='info')
+            return
+        try:
+            api(f"/maintenance/{item['id']}/complete", 'POST')
+            ui.notify(f"ТО #{item['id']} отмечено выполненным", type='positive')
+            refresh()
+        except Exception as e:
+            ui.notify(f'Ошибка: {e}', type='negative')
+
+    with ui.row():
+        ui.button('Отметить ТО выполненным', on_click=complete_selected).props('positive')
+        ui.button('Обновить', on_click=refresh).props('outline')
 
 
 def dashboard_tab():

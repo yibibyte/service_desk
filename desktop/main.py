@@ -3,7 +3,6 @@ import sys
 
 import requests
 from PyQt6 import uic
-from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -13,9 +12,7 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QMainWindow,
     QMessageBox,
-    QTableWidgetItem,
 )
-
 
 API = 'http://localhost:8000/api'
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -38,9 +35,12 @@ def api_get(path, params=None):
 def api_post(path, payload):
     r = requests.post(API + path, headers=HEADERS, json=payload, timeout=5)
     if r.status_code >= 400:
-        raise RuntimeError(r.json().get('detail', 'Ошибка запроса'))
+        try:
+            msg = r.json().get('detail', r.text)
+        except Exception:
+            msg = r.text
+        raise RuntimeError(msg)
     return r.json() if r.text else None
-
 
 class LoginDialog(QDialog):
     def __init__(self):
@@ -102,6 +102,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         uic.loadUi(UI_FILE, self)
+        self.setMinimumSize(850, 550)
         self.btnRefresh.setText('Обновить')
         self.btnNewRequest.setText('Создать заявку')
         self.btnCompleteTo.setText('Отметить ТО выполненным')
@@ -163,6 +164,8 @@ class MainWindow(QMainWindow):
                         ['Оборудование (id)', 'Плановая дата', 'Описание', 'Выполнено'],
                         [(m['equipment_id'], m['planned_date'], m['description'],
                           'да' if m['performed'] else 'нет') for m in items])
+        for row_idx, m in enumerate(items):
+            self.tblMaintenance.item(row_idx, 0).setData(0x0100, m['id'])
 
     def new_request(self):
         try:
@@ -183,10 +186,16 @@ class MainWindow(QMainWindow):
         if row < 0:
             QMessageBox.information(self, 'ТО', 'Выберите запись в таблице')
             return
-        item_id = self.tblMaintenance.item(row, 0)
-        QMessageBox.information(self, 'ТО', 'Завершение ТО доступно через API/веб-клиент '
-                                f'(id записи: {item_id.text() if item_id else "?"})')
-
+        if self.tblMaintenance.item(row, 3).text() == 'да':
+            QMessageBox.information(self, 'ТО', 'Это ТО уже отмечено выполненным')
+            return
+        maint_id = self.tblMaintenance.item(row, 0).data(0x0100)
+        try:
+            api_post(f'/maintenance/{maint_id}/complete', {})
+            self.load_maintenance()
+            self.statusbar.showMessage(f'ТО #{maint_id} отмечено выполненным')
+        except Exception as e:
+            QMessageBox.warning(self, 'Ошибка', str(e))
 
 def main():
     global TOKEN, HEADERS
