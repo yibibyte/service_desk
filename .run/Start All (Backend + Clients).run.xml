@@ -1,0 +1,8 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Start All (Backend + Clients)" type="CompoundRunConfigurationType">
+    <toRun name="desktop/main.py" type="PythonConfigurationType" />
+    <toRun name="web/app.py" type="PythonConfigurationType" />
+    <toRun name="Mobile (Windows) main.dart" type="ShConfigurationType" />
+    <method v="2" />
+  </configuration>
+</component>
