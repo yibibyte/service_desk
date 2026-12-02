@@ -4,23 +4,43 @@ venv/
 .env/
 .uv/
 
-# Кэш и скомпилированные файлы Python
+# python and web (NiceGUI)
 __pycache__/
 *.py[cod]
-*$py.class
 *.egg-info/
+web/.nicegui/
+
+# Кэш и скомпилированные файлы Python
+*$py.class
 .pytest_cache/
 
 # Настройки среды разработки PyCharm / JetBrains
 .idea/
 *.iml
+.vscode/
 
 # Локальные файлы сессий и кэш NiceGUI
 .nicegui/
 
+# Flutter / Dart
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+**/ephemeral/
+
+# autogen plugins Flutter (CRLF/LF)
+mobile/windows/flutter/generated_plugin_registrant.cc
+mobile/windows/flutter/generated_plugin_registrant.h
+mobile/windows/flutter/generated_plugins.cmake
 # Локальные переменные окружения (пароли, ключи API)
 .env
 .env.local
+# Секреты, ключи, локальные базы
+.env.*
+*.db
+*.sqlite
+*.sqlite3
 
 # Системные файлы Windows и macOS
 Thumbs.db
