@@ -1,75 +1,82 @@
-<<<<<<< HEAD
-# service_desk
-Сhampionship_ServiceDesk_
-=======
-# Учёт оборудования и заявок на обслуживание
+# Service Desk — Система учёта оборудования
 
-Сквозной проект: PostgreSQL + FastAPI (бэкенд, REST API, JWT/RBAC),
-NiceGUI (веб-клиент), PyQt6 + Qt Designer (десктоп), Flutter (мобильный клиент).
+Комплексная информационная система для учёта оборудования, управления заявками на ремонт и контроля графика технического обслуживания (ТО).
+
+## Архитектура проекта
+
+* **`backend/`** — REST API на базе **FastAPI**, **SQLAlchemy** и **PostgreSQL** (аутентификация JWT, ролевая модель).
+* **`web/`** — Веб-интерфейс администратора и диспетчера на **NiceGUI**.
+* **`desktop/`** — Настольный клиент для инженеров на **PyQt6**.
+* **`mobile/`** — Кроссплатформенный клиент (Android / Windows) на **Flutter**.
+* **`db/`** — SQL-скрипты инициализации схемы (`init.sql`) и тестовых данных (`seed.sql`).
+
+---
 
 ## Быстрый старт
 
-### 1. База данных (Postgres)
-```bash
-createdb service_desk
-psql -d service_desk -f db/init.sql
-```
-Либо не создавайте таблицы вручную: SQLAlchemy создаст их при старте
-(lifespan в main.py). Для оценки по критериям ограничений (CHECK/UNIQUE/
-RESTRICT/CASCADE) БД создаётся именно скриптом db/init.sql.
+### 1. Подготовка базы данных (PostgreSQL)
+1. Создайте базу данных `service_desk` в PostgreSQL.
+2. Выполните SQL-скрипты из папки `db/`:
+   ```bash
+   psql -U postgres -d service_desk -f db/init.sql
+   psql -U postgres -d service_desk -f db/seed.sql
+   ```
+3. Создайте файл `.env` в корне проекта и укажите строку подключения и секретный ключ:
+   ```env
+   DATABASE_URL=postgresql://postgres:ваш_пароль@localhost:5432/service_desk
+   SECRET_KEY=your-super-secret-key
+   ```
 
-### 2. Бэкенд (FastAPI)
+### 2. Установка зависимостей Python
+Из корневой папки проекта создайте виртуальное окружение и установите пакеты:
 ```bash
-cd backend
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
-export DATABASE_URL=postgresql+psycopg2://postgres:postgres@localhost:5432/service_desk
-uvicorn backend.main:app --reload --port 8000
-python -m backend.seed   # тестовые данные: admin/admin, master/master, user/user
-or
-uvicorn backend.main:app --reload --port 8000
-
 ```
-Swagger: http://localhost:8000/docs
 
-### 3. Веб-клиент (NiceGUI)
+### 3. Запуск Backend (обязательно первым)
+Бэкенд должен быть запущен до старта любого из клиентских приложений:
 ```bash
-cd web
-pip install -r requirements.txt
-python app.py   # http://localhost:8080
+uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
 ```
+Документация API (Swagger) будет доступна по адресу: `http://127.0.0`
 
-### 4. Десктоп-клиент (PyQt6, вёрстка в Qt Designer)
+---
+
+## Запуск клиентских приложений
+
+> **Тестовые учётные данные по умолчанию:**  
+> Логин: `admin` | Пароль: `secret`
+
+### Веб-клиент (NiceGUI)
+В отдельном терминале из корня проекта:
 ```bash
-cd desktop
-pip install -r requirements.txt
-python main.py
+python web/app.py
 ```
-UI-файл ui/main_window.ui открыт в Qt Designer: там меняется вёрстка
-(таблицы, кнопки, фильтр по статусу), логика — в main.py.
+Откройте в браузере: `http://localhost:8081`
 
-### 5. Мобильный клиент (Flutter)
+### Десктопный клиент (PyQt6)
+В отдельном терминале из корня проекта:
+```bash
+python desktop/main.py
+```
+
+### Мобильный клиент (Flutter)
+Перейдите в папку `mobile`, загрузите зависимости и запустите на нужном устройстве:
 ```bash
 cd mobile
 flutter pub get
+
+# Запуск как приложение Windows
+flutter run -d windows
+
+# Запуск на эмуляторе Android (адрес сервера автоматически настраивается на 10.0.2.2:8000)
 flutter run
 ```
-Адрес API для Android-эмулятора — 10.0.2.2, для iOS-симулятора — 127.0.0.1
-(поменять константу в lib/api.dart).
 
-## Соответствие критериям
-- UNIQUE: inventory_number, request_number, email, phone
-- CHECK: хронология дат (эксплуатация/работа/списание, план/факт заявки),
-  перечни статусов, приоритетов, ролей, положительные количества
-- RESTRICT: оборудование и материал защищены от удаления при связанных данных
-- CASCADE: строки списанных материалов удаляются вместе с заявкой
-- Аутентификация: JWT, роли: администратор / мастер / сотрудник
->>>>>>> master
-
-### 6. Запуск
-### Активировать окружение
- - .\venv\Scripts\Activate.ps1
-#### Uvicorn
- - uvicorn backend.main:app --reload
-#### python
-- python -m backend.main
-- 
+#### Запуск автотестов мобильного клиента:
+```bash
+cd mobile
+flutter test
+```
