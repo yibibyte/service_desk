@@ -14,9 +14,13 @@ def api(path, method='GET', **kw):
     if r.status_code == 401 and path != '/auth/login':
         ui.navigate.to('/login')
         return []
-    r.raise_for_status()
+    if r.status_code >= 400:
+        try:
+            detail = r.json().get('detail', r.text)
+        except Exception:
+            detail = r.text
+        raise RuntimeError(detail)
     return r.json() if r.text else []
-
 
 def logout():
     app.storage.user.pop('token', None)
